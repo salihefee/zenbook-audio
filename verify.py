@@ -8,9 +8,9 @@ from pathlib import Path
 
 sink = "alsa_output.pci-0000_c4_00.6.analog-stereo"
 script = Path("usr/local/share/wireplumber/scripts/zenbook-embedded.lua").read_text()
-bands = re.findall(r"^  \{ (\d+), ([\d.]+) \},", script, re.M)
-if len(bands) != 15:
-    raise SystemExit("Expected 15 EQ bands.")
+bands = re.findall(r"^  \{ (\d+), ([\d.]+)(?:, ([\d.]+), (\d+))? \},", script, re.M)
+if len(bands) != 18:
+    raise SystemExit("Expected 18 EQ bands.")
 
 
 def read(*args):
@@ -49,12 +49,12 @@ if port == "analog-output-headphones":
     raise SystemExit(0)
 
 expected = {"max:rel": 25, "max:gain": 0, "max:thresh": 0}
-for index, (frequency, gain) in enumerate(bands):
+for index, (frequency, gain, q, mode) in enumerate(bands):
     for channel in "lr":
-        for key, value in dict(ft=1, fm=0, s=0, f=frequency, q=4.36, g=gain).items():
+        for key, value in dict(ft=1, fm=mode or 0, s=0, f=frequency, q=q or 4.36, g=gain).items():
             expected[f"eq:{key}{channel}_{index}"] = float(value)
 bad = [k for k, v in expected.items()
        if k not in controls or not math.isclose(float(controls[k]), v, abs_tol=1e-5)]
 if bad:
     raise SystemExit(f"{len(bad)} controls missing or different, starting with {bad[0]}.")
-print("Verified 15 bands on both speakers and ZaMaximX2 (183 controls).")
+print("Verified 18 bands on both speakers and ZaMaximX2 (219 controls).")

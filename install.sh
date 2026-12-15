@@ -12,17 +12,30 @@ esac
 files=(usr/local/share/wireplumber/scripts/zenbook-embedded.lua
        etc/wireplumber/wireplumber.conf.d/90-zenbook-embedded.conf)
 present=0
+upgrade=0
+local_policy="${XDG_DATA_HOME:-$HOME/.local/share}/wireplumber/scripts/zenbook-embedded.lua"
+original=f8b6670827be79c5ebc3b47882ce84184a25b38fc6bddd3d4ea484ff2011670d
+has_local=0
+if [[ -f $local_policy && ! -L $local_policy ]] && cmp -s "$local_policy" "${files[0]}"; then
+  has_local=1
+fi
 for path in "${files[@]}"; do
   [[ -f "$path" ]] || die "Missing repository file: $path"
   if [[ -e /$path || -L /$path ]]; then
+    if [[ $path == "${files[0]}" && -f /$path && ! -L /$path ]] &&
+       [[ $(sha256sum "/$path" | cut -d' ' -f1) == "$original" ]]; then
+      upgrade=1
+      continue
+    fi
     [[ -f /$path && ! -L /$path ]] && cmp -s "$path" "/$path" ||
       die "Preserving modified file /$path. Review it before continuing."
     present=$((present+1))
   fi
 done
 if [[ $action == --uninstall ]]; then
-  (( present )) || { echo "Already removed."; exit 0; }
+  (( present || upgrade )) || { echo "Already removed."; exit 0; }
   sudo rm -f -- "/${files[1]}" "/${files[0]}"
+  if (( has_local )); then rm -- "$local_policy"; fi
   systemctl --user restart wireplumber
   echo "Removed speaker processing. Packages left installed."
   exit 0
@@ -35,6 +48,7 @@ for item in "${files[@]}"; do
     etc/*) override="${XDG_CONFIG_HOME:-$HOME/.config}/${item#etc/}" ;;
     *) override="${XDG_DATA_HOME:-$HOME/.local/share}/${item#usr/local/share/}" ;;
   esac
+  if (( has_local )) && [[ $override == "$local_policy" ]]; then continue; fi
   [[ ! -e $override ]] || die "Local override found: $override"
 done
 missing=()
@@ -60,6 +74,11 @@ ready || die "Internal stereo sink missing. Select Analog Stereo and retry."
 if pactl list short sinks | grep -w music_eq_input >/dev/null; then
   die "Disable the old Music EQ virtual sink first to prevent double processing."
 fi
+if (( upgrade && has_local && present == 1 )) && [[ $action == --check ]]; then
+  python3 verify.py
+  echo "Personal tuning active locally. Run ./install.sh to upgrade all users."
+  exit 0
+fi
 if (( present == 2 )); then
   python3 verify.py
   exit 0
@@ -67,24 +86,35 @@ fi
 [[ $action == install ]] || die "System-wide files are missing."
 sudo -v
 created=()
+backup=$(mktemp)
+if (( upgrade )); then cp "/${files[0]}" "$backup"; fi
 rollback() {
   trap - EXIT
   set +e
   for path in "${created[@]}"; do
     if cmp -s "$path" "/$path"; then sudo rm -- "/$path"; fi
   done
+  if (( upgrade )); then sudo install -m 0644 -o root -g root "$backup" "/${files[0]}"; fi
+  if (( has_local )); then install -Dm644 "${files[0]}" "$local_policy"; fi
+  rm -f -- "$backup"
   systemctl --user restart wireplumber
   echo "Install failed. Rolled back newly installed configuration." >&2
 }
 trap rollback EXIT
+if (( upgrade )); then
+  sudo install -m 0644 -o root -g root "${files[0]}" "/${files[0]}"
+  cmp "${files[0]}" "/${files[0]}"
+fi
 for path in "${files[@]}"; do
   [[ ! -e /$path ]] || continue
   sudo install -D -o root -g root -m 0644 "$path" "/$path"
   created+=("$path")
 done
-systemctl --user restart wireplumber
+if (( has_local )); then rm -- "$local_policy"; fi
+if (( !has_local || present != 1 )); then systemctl --user restart wireplumber; fi
 ready || die "Internal sink did not return."
 sleep .5
 python3 verify.py
 trap - EXIT
+rm -f -- "$backup"
 echo "Installed for all users. Other active sessions pick it up on next login."

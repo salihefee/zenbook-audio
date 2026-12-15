@@ -19,6 +19,10 @@ local bands = {
   { 6500, 1.188502227 },
   { 10300, 1.258925412 },
   { 16500, 1.059253725 },
+  -- Earshot A: frequency, linear gain, Q, filter mode (6 = APO direct).
+  { 115, 1.188502227, 0.95, 6 },
+  { 1050, 0.707945784, 1.0, 6 },
+  { 8500, 1.188502227, 0.9, 6 },
 }
 local function settings (speakers)
   local params = { "audioconvert.filter-graph.16", speakers and graph or Pod.None () }
@@ -35,10 +39,10 @@ local function settings (speakers)
     for i, band in ipairs (bands) do
       local key = ch .. "_" .. (i - 1)
       control ("ft" .. key, 1)
-      control ("fm" .. key, 0)
+      control ("fm" .. key, band[4] or 0)
       control ("s" .. key, 0)
       control ("f" .. key, band[1])
-      control ("q" .. key, 4.36)
+      control ("q" .. key, band[3] or 4.36)
       control ("g" .. key, band[2])
     end
   end
