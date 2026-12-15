@@ -2,27 +2,23 @@
 local utils = require ("common-utils")
 -- Keep the graph below ALSA's 511-byte string limit. Send controls as floats.
 local graph = [=[{ nodes = [ { type = lv2 name = eq plugin = "http://lsp-plug.in/plugins/lv2/para_equalizer_x32_lr" } { type = lv2 name = max plugin = "urn:zamaudio:ZaMaximX2" control = { rel = 25.0 gain = 0.0 thresh = 0.0 } } ] inputs = [ "eq:in_l" "eq:in_r" ] links = [ { output = "eq:out_l" input = "max:lv2_audio_in_1" } { output = "eq:out_r" input = "max:lv2_audio_in_2" } ] outputs = [ "max:lv2_audio_out_1" "max:lv2_audio_out_2" ] }]=]
--- Frequency in Hz and linear gain, identical on both channels.
+-- Earshot smooth: frequency (Hz), linear gain, Q, APO direct mode.
 local bands = {
-  { 25, 1.0 },
-  { 40, 1.188502227 },
-  { 65, 1.412537545 },
-  { 100, 1.584893192 },
-  { 160, 1.678804018 },
-  { 255, 1.412537545 },
-  { 410, 1.059253725 },
-  { 650, 0.707945784 },
-  { 1000, 0.562341325 },
-  { 1600, 0.595662144 },
-  { 2600, 0.841395142 },
-  { 4100, 1.059253725 },
-  { 6500, 1.188502227 },
-  { 10300, 1.258925412 },
-  { 16500, 1.059253725 },
-  -- Earshot A: frequency, linear gain, Q, filter mode (6 = APO direct).
-  { 115, 1.188502227, 0.95, 6 },
-  { 1050, 0.707945784, 1.0, 6 },
-  { 8500, 1.188502227, 0.9, 6 },
+  { 25, 0.9780683761156046, 1.05, 6 },
+  { 40, 1.0560517206971463, 1.05, 6 },
+  { 65, 1.1669456493370949, 1.05, 6 },
+  { 100, 1.349788078973197, 1.05, 6 },
+  { 160, 1.3546559018929734, 1.05, 6 },
+  { 255, 1.1584247111271186, 1.05, 6 },
+  { 410, 1.0511207594468368, 1.05, 6 },
+  { 650, 0.8132316594688594, 1.05, 6 },
+  { 1000, 0.5940537296231522, 1.05, 6 },
+  { 1600, 0.7215890794243263, 1.05, 6 },
+  { 2600, 0.9688740623882077, 1.05, 6 },
+  { 4100, 1.0301597338600803, 1.05, 6 },
+  { 6500, 1.1962971823835964, 1.05, 6 },
+  { 10300, 1.1940686683015806, 1.05, 6 },
+  { 16500, 1.0511948813986576, 1.05, 6 },
 }
 local function settings (speakers)
   local params = { "audioconvert.filter-graph.16", speakers and graph or Pod.None () }
@@ -39,12 +35,13 @@ local function settings (speakers)
     for i, band in ipairs (bands) do
       local key = ch .. "_" .. (i - 1)
       control ("ft" .. key, 1)
-      control ("fm" .. key, band[4] or 0)
+      control ("fm" .. key, band[4])
       control ("s" .. key, 0)
       control ("f" .. key, band[1])
-      control ("q" .. key, band[3] or 4.36)
+      control ("q" .. key, band[3])
       control ("g" .. key, band[2])
     end
+    for i = #bands, 31 do control ("ft" .. ch .. "_" .. i, 0) end
   end
   return params
 end

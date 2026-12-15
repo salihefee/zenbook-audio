@@ -9,8 +9,8 @@ from pathlib import Path
 sink = "alsa_output.pci-0000_c4_00.6.analog-stereo"
 script = Path("usr/local/share/wireplumber/scripts/zenbook-embedded.lua").read_text()
 bands = re.findall(r"^  \{ (\d+), ([\d.]+)(?:, ([\d.]+), (\d+))? \},", script, re.M)
-if len(bands) != 18:
-    raise SystemExit("Expected 18 EQ bands.")
+if len(bands) != 15:
+    raise SystemExit("Expected 15 EQ bands.")
 
 
 def read(*args):
@@ -51,10 +51,13 @@ if port == "analog-output-headphones":
 expected = {"max:rel": 25, "max:gain": 0, "max:thresh": 0}
 for index, (frequency, gain, q, mode) in enumerate(bands):
     for channel in "lr":
-        for key, value in dict(ft=1, fm=mode or 0, s=0, f=frequency, q=q or 4.36, g=gain).items():
+        for key, value in dict(ft=1, fm=mode, s=0, f=frequency, q=q, g=gain).items():
             expected[f"eq:{key}{channel}_{index}"] = float(value)
+for channel in "lr":
+    for index in range(len(bands), 32):
+        expected[f"eq:ft{channel}_{index}"] = 0
 bad = [k for k, v in expected.items()
        if k not in controls or not math.isclose(float(controls[k]), v, abs_tol=1e-5)]
 if bad:
     raise SystemExit(f"{len(bad)} controls missing or different, starting with {bad[0]}.")
-print("Verified 18 bands on both speakers and ZaMaximX2 (219 controls).")
+print("Verified 15 smooth bands per channel, unused bands disabled, and ZaMaximX2.")
