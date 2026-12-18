@@ -9,8 +9,8 @@ from pathlib import Path
 sink = "alsa_output.pci-0000_c4_00.6.analog-stereo"
 script = Path("usr/local/share/wireplumber/scripts/zenbook-embedded.lua").read_text()
 bands = re.findall(r"^  \{ (\d+), ([\d.]+)(?:, ([\d.]+), (\d+))? \},", script, re.M)
-if len(bands) != 15:
-    raise SystemExit("Expected 15 EQ bands.")
+if len(bands) != 18:
+    raise SystemExit("Expected 18 EQ bands.")
 
 
 def read(*args):
@@ -60,4 +60,4 @@ bad = [k for k, v in expected.items()
        if k not in controls or not math.isclose(float(controls[k]), v, abs_tol=1e-5)]
 if bad:
     raise SystemExit(f"{len(bad)} controls missing or different, starting with {bad[0]}.")
-print("Verified 15 smooth bands per channel, unused bands disabled, and ZaMaximX2.")
+print("Verified 18 Brighter bands per channel, unused bands disabled, and ZaMaximX2.")

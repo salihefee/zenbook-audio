@@ -2,7 +2,7 @@
 local utils = require ("common-utils")
 -- Keep the graph below ALSA's 511-byte string limit. Send controls as floats.
 local graph = [=[{ nodes = [ { type = lv2 name = eq plugin = "http://lsp-plug.in/plugins/lv2/para_equalizer_x32_lr" } { type = lv2 name = max plugin = "urn:zamaudio:ZaMaximX2" control = { rel = 25.0 gain = 0.0 thresh = 0.0 } } ] inputs = [ "eq:in_l" "eq:in_r" ] links = [ { output = "eq:out_l" input = "max:lv2_audio_in_1" } { output = "eq:out_r" input = "max:lv2_audio_in_2" } ] outputs = [ "max:lv2_audio_out_1" "max:lv2_audio_out_2" ] }]=]
--- Earshot smooth: frequency (Hz), linear gain, Q, APO direct mode.
+-- Brighter: frequency (Hz), linear gain, Q, APO direct mode.
 local bands = {
   { 25, 0.9780683761156046, 1.05, 6 },
   { 40, 1.0560517206971463, 1.05, 6 },
@@ -12,13 +12,16 @@ local bands = {
   { 255, 1.1584247111271186, 1.05, 6 },
   { 410, 1.0511207594468368, 1.05, 6 },
   { 650, 0.8132316594688594, 1.05, 6 },
-  { 1000, 0.5940537296231522, 1.05, 6 },
-  { 1600, 0.7215890794243263, 1.05, 6 },
+  { 1000, 0.6292536260587859, 1.05, 6 },
+  { 1600, 0.7643459204274682, 1.05, 6 },
   { 2600, 0.9688740623882077, 1.05, 6 },
   { 4100, 1.0301597338600803, 1.05, 6 },
   { 6500, 1.1962971823835964, 1.05, 6 },
   { 10300, 1.1940686683015806, 1.05, 6 },
   { 16500, 1.0511948813986576, 1.05, 6 },
+  { 1200, 1.0715193052376064, 1.05, 6 },
+  { 3150, 1.0839269140212036, 1.1, 6 },
+  { 8500, 1.2589254117941673, 0.9, 6 },
 }
 local function settings (speakers)
   local params = { "audioconvert.filter-graph.16", speakers and graph or Pod.None () }

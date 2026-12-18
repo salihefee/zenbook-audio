@@ -16,6 +16,7 @@ upgrade=0
 local_policy="${XDG_DATA_HOME:-$HOME/.local/share}/wireplumber/scripts/zenbook-embedded.lua"
 original=f8b6670827be79c5ebc3b47882ce84184a25b38fc6bddd3d4ea484ff2011670d
 earshot_a=e719bdf66eaae823c6e0500432cfbad6ed22a1a0d45237361fb6486637a79977
+smooth=830b1a15a6071b6d7ed9a35fdfdb84cda97f49751886fab1692a73fa842678b9
 has_local=0
 if [[ -f $local_policy && ! -L $local_policy ]] && cmp -s "$local_policy" "${files[0]}"; then
   has_local=1
@@ -25,7 +26,7 @@ for path in "${files[@]}"; do
   if [[ -e /$path || -L /$path ]]; then
     if [[ $path == "${files[0]}" && -f /$path && ! -L /$path ]] &&
        checksum=$(sha256sum "/$path" | cut -d' ' -f1); then
-      if [[ $checksum == "$original" || $checksum == "$earshot_a" ]]; then
+      if [[ $checksum == "$original" || $checksum == "$earshot_a" || $checksum == "$smooth" ]]; then
         upgrade=1
         continue
       fi
